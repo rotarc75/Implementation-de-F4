@@ -18,5 +18,12 @@ typedef struct {
 } Poly;
 
 typedef struct {
-    size_t i, j; /* identifiants stables, i < j */
-} Pair;
+    size_t i, j; /* i < j */
+} Paire;
+
+
+
+typedef struct matrix {
+    size_t rows, cols;
+    uint32_t **data;
+} matrix;
