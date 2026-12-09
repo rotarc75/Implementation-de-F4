@@ -134,7 +134,31 @@ void nouveaux_poly(int (*cmp)(const Term, const Term)){
 
 
 // Determiner tous les monômes qui apparaissent dans les S-polynômes de toutes les paires
-void monomes_macaulay(){
+void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
+
+    int nb_poly = 2 * contexte.nb_paires_min;
+    int i = 0;
+    // On parcourt toutes les moities de S-polynômes
+    for (int k = 0; k < nb_poly; k++){
+
+        // On parcourt les termes du polynôme actuel et on ajoute les monômes s'il n'est pas dedans à contexte.monomesMacaulay
+        for (int i = 0; i < contexte.demiSPols[k].len; i++){
+
+            int est_dedans = 0;
+            for (int j = 0; j < i; j++){
+                if (cmp(contexte.demiSPols[k].terms[i].mono, contexte.monomesMacaulay[j]) == 0){
+                    est_dedans = 1;
+                    break;
+                }
+            }
+
+            if (!est_dedans){
+                contexte.monomesMacaulay[i] = contexte.demiSPols[k].terms[i].mono;
+                i++;
+            }
+        }
+
+    }
 
 }
 
