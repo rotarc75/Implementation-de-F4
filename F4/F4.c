@@ -38,7 +38,6 @@ int cmp_degrevlex(const Term T1, const Term T2){
         deg1 += T1.mono.exp[k];
         deg2 += T2.mono.exp[k];
 
-        // On compare les exposant de X_i
         if (cmp_revlex == 0 && T1.mono.exp[k] > T2.mono.exp[k]){ cmp_revlex = -1;}
         else if  (cmp_revlex == 0 && T1.mono.exp[k] < T2.mono.exp[k]) { cmp_revlex = 1;}
     }
