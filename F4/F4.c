@@ -1,47 +1,24 @@
-#include "structure.h"
+#include "ordres.c"
 
-int cmp_lex(const Term T1, const Term T2){
-
-    for (int k = 0; k < MAX_VARS; k++){
-        if (T1.mono.exp[k] > T2.mono.exp[k]){ return 1;}
-        else if  (T1.mono.exp[k] < T2.mono.exp[k]) { return 0;}
-    }
-    return T1.coeff > T2.coeff;
-}
-
-// Fonction qui renvoie 1 si T1 > T2 selon l'ordre deglex, 0 sinon
-int cmp_deglex(const Term T1, const Term T2){
-
-    int deg1 = 0, deg2 = 0;
-    int cmp_lex = 0;
-
-    for (int k = 0; k < MAX_VARS; k++){
-        deg1 += T1.mono.exp[k];
-        deg2 += T2.mono.exp[k];
-
-        if (cmp_lex == 0 && T1.mono.exp[k] > T2.mono.exp[k]){ cmp_lex = 1;}
-        else if  (cmp_lex == 0 && T1.mono.exp[k] < T2.mono.exp[k]) { cmp_lex = -1;}
-    }
-
-    if (deg1 != deg2) { return deg1 > deg2; }
-    return (cmp_lex == 0) ? T1.coeff > T2.coeff : (cmp_lex > 0 ? 1 : 0);
-}
+/* A IMPLEMENTER :
 
 
-// Fonction qui renvoie 1 si T1 > T2 selon l'ordre degrevlex, 0 sinon
-int cmp_degrevlex(const Term T1, const Term T2){
+    Contexte : I = <g_1,...,g_m> un idéal de k[x_1,...,x_n]
+        On pose G = {g_1,...,g_m}
 
-    int deg1 = 0, deg2 = 0;
-    int cmp_revlex = 0;
+    Etape de l'algorithme.
 
-    for (int k = MAX_VARS - 1; k >= 0; k--){
-        deg1 += T1.mono.exp[k];
-        deg2 += T2.mono.exp[k];
 
-        if (cmp_revlex == 0 && T1.mono.exp[k] > T2.mono.exp[k]){ cmp_revlex = -1;}
-        else if  (cmp_revlex == 0 && T1.mono.exp[k] < T2.mono.exp[k]) { cmp_revlex = 1;}
-    }
+    1) Pré-traitement des polynômes :
+        - Choix des paires à traiter
+        - Calcul des demi S-polynômes
+        - Calcul de la matrice de Macaulay
 
-    if (deg1 != deg2) { return deg1 > deg2; }
-    return (cmp_revlex == 0) ? T1.coeff > T2.coeff : (cmp_revlex > 0 ? 1 : 0);
-}
+    2) Pivot de Gauss (réduction de la matrice de Macaulay)
+
+    3) Determiner les polynômes à ajouter à G.
+
+    Répéter tant qu'on ajouter des polynômes à G.
+
+*/
+
