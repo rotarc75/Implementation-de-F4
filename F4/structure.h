@@ -13,7 +13,7 @@ typedef struct {
 } Term;
 
 typedef struct {
-    size_t len, cap;
+    size_t len;
     Term *terms; /* tableau dynamique possede */
 } Poly;
 
