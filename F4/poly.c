@@ -17,6 +17,7 @@ int mdeg(Monomial M){
 
 Monomial LM(Poly P) { return P.terms[0].mono; }
 
+
 Term LT(Poly P) { return P.terms[0]; }
 
 
@@ -31,7 +32,6 @@ int divise(Monomial M1, Monomial M2){
 }
 
 
-
 Monomial ppcm(Monomial M1, Monomial M2){
 
     Monomial ppcmM;
@@ -40,6 +40,7 @@ Monomial ppcm(Monomial M1, Monomial M2){
     }
     return ppcmM;
 }
+
 
 // division de M par T (ON NE VERIFIE PAS QUE T divise M)
 Term divide(Monomial M, Term T){
