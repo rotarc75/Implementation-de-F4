@@ -75,7 +75,7 @@ Poly produit_term_poly(Term T, Poly P){
     prod.terms = malloc(prod.len * sizeof(Term));
 
     if (prod.terms == NULL && prod.len != 0) {
-        fprint("Erreur d'allocation");
+        fprint("Erreur d'allocation : produit terme polynôme.");
         exit(EXIT_FAILURE);
     }
 

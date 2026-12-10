@@ -48,7 +48,7 @@ ContexteMacaulay contexte = {
     .monomesMacaulay = NULL
 };
 
-void calcul_des_ppcm(int (*cmp)(const Monomial, const Monomial));
+void calcul_des_ppcm();
 void choix_paires(int (*cmp)(const Monomial, const Monomial));
 void nouveaux_poly(int (*cmp)(const Monomial, const Monomial));
 void *lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial));
@@ -56,18 +56,27 @@ matrix *matrice_macaulay(int (*cmp)(const Monomial, const Monomial));
 
 
 
+// TODO : Ecrire une fonction qui initialise contexteMacaulay correctement ou alors bien gérer ça pendant l'exécution !
+
+
 // Calculer les ppcm des LM de chaque paire
-void calcul_des_ppcm(int (*cmp)(const Monomial, const Monomial)){
+void calcul_des_ppcm(){
 
     int k = 0;
+    int m = contexte.cardG;
+    contexte.ppcmLMpaires = malloc( (m*(m-1)/2) * sizeof(Monomial));
+
+    if (contexte.ppcmLMpaires == NULL && m != 0) {
+        fprint("Erreur d'allocation : liste des PPCM.");
+        exit(EXIT_FAILURE);
+    }
 
     for (int i = 0; i < contexte.cardG ; i++){
-        for (int j = 0; j < contexte.cardG ; j++){
+        for (int j = i+1; j < contexte.cardG ; j++){
 
-            if (i != j) {
-                contexte.ppcmLMpaires[k] = ppcm(LM(contexte.G[i], cmp), LM(contexte.G[j], cmp));
-            }
+            contexte.ppcmLMpaires[k] = ppcm(LM(contexte.G[i]), LM(contexte.G[j]));
             k++;
+
         }
     }
 }
@@ -125,10 +134,10 @@ void nouveaux_poly(int (*cmp)(const Monomial, const Monomial)){
         int j = contexte.pairesCritiques[k].j;
         ppcmLM = contexte.ppcmLMpaires[j + i*m - (i*(i+1))/2]; // Théorème de Reczulski
 
-        Term T1 = divide(ppcmLM, LT(contexte.G[i], cmp));
+        Term T1 = divide(ppcmLM, LT(contexte.G[i]));
         S1 = produit_term_poly(T1, contexte.G[i]);
 
-        Term T2 = divide(ppcmLM, LT(contexte.G[j], cmp));
+        Term T2 = divide(ppcmLM, LT(contexte.G[j]));
         S2 = produit_term_poly(T2, contexte.G[j]);
 
         contexte.lignesMacaulay[2*k] = S1;
@@ -181,7 +190,6 @@ void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
         Sinon On regarde dans G s'il y a un LM qui le divise. Dans ce cas on ajoute une nouvelle ligne à notre matrice : M/LM(g_i) * g_i
     - On rempli la matrice
 
-
 */
 
 // Construire la matrice de Macaulay
@@ -219,9 +227,14 @@ void *lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial)){
         // On regarde si un LM de G divise le monome courant. Si c'est le cas on ajoute une nouvelle ligne.
         for (int l = 0; l < contexte.cardG; l++){
 
-            if (cmp(contexte.monomesMacaulay[k],LM(contexte.G[l], cmp)) == 0) {
-                // Ajouter la ligne
-                // Regarder s'il faut ajouter les monomes de G[l] s'ils ne sont pas déjà dans la liste
+            if (cmp(contexte.monomesMacaulay[k],LM(contexte.G[l])) == 0) {
+
+                contexte.lignesMacaulay[indice_nouveau] = contexte.G[l] ;
+                indice_nouveau++;
+
+                // TODO : Regarder s'il faut ajouter les monomes de G[l] s'ils ne sont pas déjà dans la liste
+
+
             }
         }
 
