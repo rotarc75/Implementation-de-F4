@@ -13,6 +13,11 @@ int mdeg(Monomial M){
 }
 
 
+// TODO : fonction qui renvoie 1 si M1 divise M2, 0 sinon
+int divise(Monomial M1, Monomial M2){
+    return 1;
+}
+
 Monomial LM(Poly P, int (*cmp)(const Term, const Term)){
 
     Monomial LM_P;

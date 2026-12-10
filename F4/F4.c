@@ -31,9 +31,10 @@ typedef struct ContexteMacaulay {
     int cardG;
     Poly *G; // ensemble des polynômes de départ
     Monomial *ppcmLMpaires; // dans l'ordre (0,1), (0,2), ..., (0,m-1), (1,2), ..., (m-2,m-1) de longueur cardG*(cardG-1)/2
-    int nb_paires_min; // nombre de paires dont le mdeg(LM) est minimal
-    Paire *PairesMin; // l'ensemble des paires choisies pour la suite
-    Poly *demiSPols; // de cardinal 2*nb_paires_min
+    int nbPairesCritiques; // nombre de paires dont le mdeg(LM) est minimal
+    Paire *pairesCritiques; // l'ensemble des paires choisies pour la suite
+    Poly *lignesMacaulay; // de cardinal 2*nb_paires_min
+    int nbMonomesMacaulay;
     Monomial *monomesMacaulay; // l'ensemble des monômes apparaissant dans les termes des S-polynômes de toutes les paires
 } ContexteMacaulay;
 
@@ -41,20 +42,22 @@ ContexteMacaulay contexte = {
     .cardG = 0,
     .G = NULL,
     .ppcmLMpaires = NULL,
-    .nb_paires_min = 0,
-    .PairesMin = NULL,
-    .demiSPols = NULL,
+    .nbPairesCritiques = 0,
+    .pairesCritiques = NULL,
+    .lignesMacaulay = NULL,
     .monomesMacaulay = NULL
 };
 
-void choix_paires(Poly *G);
-void nouveaux_poly();
-matrix *matrice_macaulay(Poly *G);
+void calcul_des_ppcm(int (*cmp)(const Monomial, const Monomial));
+void choix_paires(int (*cmp)(const Monomial, const Monomial));
+void nouveaux_poly(int (*cmp)(const Monomial, const Monomial));
+void *lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial));
+matrix *matrice_macaulay(int (*cmp)(const Monomial, const Monomial));
 
 
 
-// Calculer les ppcm de chaque paire
-void calcul_des_ppcm(int (*cmp)(const Term, const Term)){
+// Calculer les ppcm des LM de chaque paire
+void calcul_des_ppcm(int (*cmp)(const Monomial, const Monomial)){
 
     int k = 0;
 
@@ -71,53 +74,56 @@ void calcul_des_ppcm(int (*cmp)(const Term, const Term)){
 
 
 // On prend les paires telles que mdeg(LM) est minimal et on les stockes dans contexte.Paires
-void choix_paire(){
+void choix_paires(int (*cmp)(const Monomial, const Monomial)){
+
+    calcul_des_ppcm(cmp);
 
     int L = contexte.cardG * (contexte.cardG - 1) / 2; // nombre de paires distinctes (i,j) avec i < j
 
     int min_mdeg = -1;
-    int nb_paires_min = 0;
+    int nbPairesCritiques = 0;
 
     // On calcul le mdeg minimum
     for (int k = 0; k < L; k++){
         if ( mdeg(contexte.ppcmLMpaires[k]) < min_mdeg){
             min_mdeg = mdeg(contexte.ppcmLMpaires[k]);
-            nb_paires_min ++;
+            nbPairesCritiques ++;
         }
-
     }
 
-    contexte.nb_paires_min = nb_paires_min;
+    contexte.nbPairesCritiques = nbPairesCritiques;
 
     // On garde toutes les paires dont le mdeg est minimal
     for (int k = 0; k < L; k++){
         if ( mdeg(contexte.ppcmLMpaires[k]) == min_mdeg){
 
-            // Calcul de la paire (i,j) à partie de k (Théorème de Reczulski)
-            int i =  k / contexte.cardG;
-            int j = k - i*contexte.cardG + (i*(i+1))/2;
+            // Calcul de la paire (i,j) à partir de k (Théorème de Reczulski)
+            int i =  (int) (k / contexte.cardG);
+            int j = k - i*contexte.cardG + (int) ((i*(i+1))/2);
 
-            contexte.PairesMin[k] = (Paire){.i = i, .j = j};
+            contexte.pairesCritiques[k] = (Paire){.i = i, .j = j};
         }
     }
 }
 
 
-// Calculer les deux parties du S-polynôme de chaque paire
-void nouveaux_poly(int (*cmp)(const Term, const Term)){
+// Calculer les deux parties du S-polynôme de chaque paire critique
+void nouveaux_poly(int (*cmp)(const Monomial, const Monomial)){
 
-    int nb_paires = contexte.nb_paires_min;
+    choix_paires(cmp);
+
+    int nb_paires = contexte.nbPairesCritiques;
     int m = contexte.cardG;
     Poly S1,S2;
+    Monomial ppcmLM;
 
-    // On parcourt les paires choisies et on calcul les deux parties du S-polynôme de chaque paire
+    // On parcourt les paires critiques et on calcul les deux parties du S-polynôme de chaque paire
     for (int k = 0; k < nb_paires; k++){
 
         // Calcul des deux termes du S-polynômes de la paire (g_i, g_j)
-        int i = contexte.PairesMin[k].i;
-        int j = contexte.PairesMin[k].j;
-        int indice_ppcm = j + i*m - (i*(i+1))/2; // indice du ppcm de la paire (g_i, g_j) dans contexte.ppcmLMpaires (Théorème de Reczulski)
-        Monomial ppcmLM = contexte.ppcmLMpaires[indice_ppcm];
+        int i = contexte.pairesCritiques[k].i;
+        int j = contexte.pairesCritiques[k].j;
+        ppcmLM = contexte.ppcmLMpaires[j + i*m - (i*(i+1))/2]; // Théorème de Reczulski
 
         Term T1 = divide(ppcmLM, LT(contexte.G[i], cmp));
         S1 = produit_term_poly(T1, contexte.G[i]);
@@ -125,8 +131,8 @@ void nouveaux_poly(int (*cmp)(const Term, const Term)){
         Term T2 = divide(ppcmLM, LT(contexte.G[j], cmp));
         S2 = produit_term_poly(T2, contexte.G[j]);
 
-        contexte.demiSPols[2*k] = S1;
-        contexte.demiSPols[2*k+1] = S2;
+        contexte.lignesMacaulay[2*k] = S1;
+        contexte.lignesMacaulay[2*k+1] = S2;
 
     }
 
@@ -136,32 +142,95 @@ void nouveaux_poly(int (*cmp)(const Term, const Term)){
 // Determiner tous les monômes qui apparaissent dans les S-polynômes de toutes les paires
 void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
 
-    int nb_poly = 2 * contexte.nb_paires_min;
-    int i = 0;
+    int nb_poly = 2 * contexte.nbPairesCritiques;
+    int indice_monome = 0;
     // On parcourt toutes les moities de S-polynômes
     for (int k = 0; k < nb_poly; k++){
 
         // On parcourt les termes du polynôme actuel et on ajoute les monômes s'il n'est pas dedans à contexte.monomesMacaulay
-        for (int i = 0; i < contexte.demiSPols[k].len; i++){
+        for (int i = 0; i < contexte.lignesMacaulay[k].len; i++){
 
             int est_dedans = 0;
             for (int j = 0; j < i; j++){
-                if (cmp(contexte.demiSPols[k].terms[i].mono, contexte.monomesMacaulay[j]) == 0){
+                if (cmp(contexte.lignesMacaulay[k].terms[i].mono, contexte.monomesMacaulay[j]) == 0){
                     est_dedans = 1;
                     break;
                 }
             }
 
             if (!est_dedans){
-                contexte.monomesMacaulay[i] = contexte.demiSPols[k].terms[i].mono;
-                i++;
+                contexte.monomesMacaulay[indice_monome] = contexte.lignesMacaulay[k].terms[i].mono;
+                indice_monome++;
             }
+
         }
 
     }
 
+    contexte.nbMonomesMacaulay = indice_monome + 1;
 }
 
+
+/* Etape pour calculer la matrice de Macaulay :
+
+    - Determiner tous les monômes des S-polynômes de paires critiques
+    - Les trier dans l'ordre décroissant. (vraiment obligé ? Qu'est ce que ça change ?)
+    - Pour chacun d'entre eux :
+        Regarder s'il est dans la liste des ppcm des paires critiques !
+        Si c'est le cas on ne fait rien.
+        Sinon On regarde dans G s'il y a un LM qui le divise. Dans ce cas on ajoute une nouvelle ligne à notre matrice : M/LM(g_i) * g_i
+    - On rempli la matrice
+
+
+*/
+
 // Construire la matrice de Macaulay
-matrix *matrice_macaulay(Poly *G){}
+void *lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial)){
+
+    monomes_macaulay(cmp);
+
+    // TODO : trier les monomes dans l'ordre décroissant ?
+
+    int m = contexte.cardG;
+    int indice_nouveau = contexte.nbMonomesMacaulay;
+    int flag = 0;
+    Monomial ppcmLM;
+
+
+    for (int k = 0; k < contexte.nbMonomesMacaulay; k++){
+
+        // Est ce qu'il est divisible par un ppcm des LM ?
+        for (int l = 0; l < contexte.nbPairesCritiques; l++){
+
+            int i = contexte.pairesCritiques[l].i;
+            int j = contexte.pairesCritiques[l].j;
+            ppcmLM = contexte.ppcmLMpaires[j + i*m - (i*(i+1))/2]; // Théorème de Reczulski
+
+            if ( cmp(ppcmLM, contexte.monomesMacaulay[k]) == 0 ) {
+                flag = 1;
+                break; // il est dans la liste des ppcm des LM donc on ne fait rien
+            }
+
+
+        }
+
+        if (flag ==  1) continue; // On passe au monome suivant
+
+        // On regarde si un LM de G divise le monome courant. Si c'est le cas on ajoute une nouvelle ligne.
+        for (int l = 0; l < contexte.cardG; l++){
+
+            if (cmp(contexte.monomesMacaulay[k],LM(contexte.G[l], cmp)) == 0) {
+                // Ajouter la ligne
+                // Regarder s'il faut ajouter les monomes de G[l] s'ils ne sont pas déjà dans la liste
+            }
+        }
+
+
+    }
+}
+
+
+// Remplissage de la matrice, grâce aux lignes et colonnes calculées.
+matrix *matrice_macaulay(int (*cmp)(const Monomial, const Monomial));
+
 
