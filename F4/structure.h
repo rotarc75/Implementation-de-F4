@@ -21,8 +21,6 @@ typedef struct {
     size_t i, j; /* i < j */
 } Paire;
 
-
-
 typedef struct matrix {
     size_t rows, cols;
     uint32_t **data;
