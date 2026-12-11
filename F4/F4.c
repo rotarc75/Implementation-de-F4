@@ -6,35 +6,42 @@
 typedef struct ContexteMacaulay {
     int cardG;
     Poly *G; // ensemble des polynômes de départ
+
     int nbPairesCritiques; // nombre de paires dont le mdeg(LM) est minimal
-    Monomial *ppcmPairesCritiques; // dans l'ordre (0,1), (0,2), ..., (0,m-1), (1,2), ..., (m-2,m-1) de longueur cardG*(cardG-1)/2
+    Monomial *ppcmPairesCritiques; //
     Paire *pairesCritiques; // l'ensemble des paires choisies pour la suite
-    Poly *lignesMacaulay; // de cardinal 2*nb_paires_min
+
+    int nbLignesMacaulay;
+    int capLignesMacaulay;
+    Poly *lignesMacaulay; // moities des S-polynômes (cardinal 2*nbPairesCritiques)
+
     int nbMonomesMacaulay;
+    int capMonomesMacaulay;
     Monomial *monomesMacaulay; // l'ensemble des monômes apparaissant dans les termes des S-polynômes de toutes les paires
 } ContexteMacaulay;
+
 
 ContexteMacaulay contexte = {
     .cardG = 0,
     .G = NULL,
+
     .nbPairesCritiques = 0,
     .ppcmPairesCritiques = NULL,
     .pairesCritiques = NULL,
+
+    .nbLignesMacaulay = 0,
+    .capLignesMacaulay = 0,
     .lignesMacaulay = NULL,
+
+    .nbMonomesMacaulay = 0,
+    .capLignesMacaulay = 0,
     .monomesMacaulay = NULL
 };
 
-// void calcul_des_ppcm();
-void choix_paires();
-void nouveaux_poly();
-void *lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial));
-matrix *matrice_macaulay(int (*cmp)(const Monomial, const Monomial));
 
-
-
-// TODO : Ecrire une fonction qui initialise contexteMacaulay correctement ou alors bien gérer ça pendant l'exécution !
 
 // Hypothèse : |G| >= 2. Si C'est 1 renvoyer directement G !
+
 
 // On prend les paires telles que mdeg(LM) est minimal et on les stockes dans contexte.Paires
 void choix_paires(){
@@ -94,10 +101,10 @@ void nouveaux_poly(){
 
     Poly S1,S2;
     int nb_paires = contexte.nbPairesCritiques;
-    contexte.lignesMacaulay = malloc( 2* nb_paires * sizeof(Term) );
+    contexte.lignesMacaulay = malloc( 2* nb_paires * sizeof(Poly) );
 
     if (contexte.lignesMacaulay == NULL) {
-        fprintf(stderr,"Erreur d'allocation : choix des paires critiques.");
+        fprintf(stderr,"Erreur d'allocation.");
         exit(EXIT_FAILURE);
     }
 
@@ -122,38 +129,6 @@ void nouveaux_poly(){
 }
 
 
-// Determiner tous les monômes qui apparaissent dans les S-polynômes de toutes les paires
-void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
-
-    int nb_poly = 2 * contexte.nbPairesCritiques;
-    int indice_monome = 0;
-    // On parcourt toutes les moities de S-polynômes
-    for (int k = 0; k < nb_poly; k++){
-
-        // On parcourt les termes du polynôme actuel et on ajoute les monômes s'il n'est pas dedans à contexte.monomesMacaulay
-        for (int i = 0; i < contexte.lignesMacaulay[k].len; i++){
-
-            int est_dedans = 0;
-            for (int j = 0; j < i; j++){
-                if (cmp(contexte.lignesMacaulay[k].terms[i].mono, contexte.monomesMacaulay[j]) == 0){
-                    est_dedans = 1;
-                    break;
-                }
-            }
-
-            if (!est_dedans){
-                contexte.monomesMacaulay[indice_monome] = contexte.lignesMacaulay[k].terms[i].mono;
-                indice_monome++;
-            }
-
-        }
-
-    }
-
-    contexte.nbMonomesMacaulay = indice_monome + 1;
-}
-
-
 /* Etape pour calculer la matrice de Macaulay :
 
     - Determiner tous les monômes des S-polynômes de paires critiques
@@ -166,6 +141,56 @@ void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
 
 */
 
+// Determiner tous les monômes qui apparaissent dans les S-polynômes de toutes les paires
+void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
+
+    int borne = 0;
+    int indice_monome = 0;
+    int nb_poly = 2 * contexte.nbPairesCritiques;
+
+    //Calcul d'une borne pour le nombre de monomes
+    for (int k = 0; k < contexte.nbLignesMacaulay; k++){
+        borne += contexte.lignesMacaulay[k].len;
+    }
+
+    contexte.capMonomesMacaulay = borne;
+
+    contexte.monomesMacaulay = malloc(borne * sizeof(Monomial));
+    if (contexte.monomesMacaulay == NULL) {
+        fprintf(stderr,"Erreur d'allocation : monomes_macaulay.");
+        exit(EXIT_FAILURE);
+    }
+
+    // On parcourt toutes les moities de S-polynômes
+    for (int k = 0; k < nb_poly; k++){
+
+        Poly P = contexte.lignesMacaulay[k];
+
+        for (int l = 0; l < P.len; l++){
+
+            // On l'ajoute à monome_macaulay s'il n'est pas dans la liste des monômes déjà présents.
+            int est_dedans = 0;
+            for (int p = 0; p < indice_monome; p++){
+                if (cmp(P.terms[l].mono, contexte.monomesMacaulay[p]) == 0 ){
+                    est_dedans = 1;
+                    break;
+                }
+            }
+
+            if (!est_dedans){
+                contexte.monomesMacaulay[indice_monome] = P.terms[l].mono;
+                indice_monome++;
+            }
+
+        }
+    }
+
+    contexte.nbMonomesMacaulay = indice_monome;
+}
+
+
+
+
 // Construire la matrice de Macaulay
 void *lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial)){
 
@@ -173,26 +198,16 @@ void *lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial)){
 
     // TODO : trier les monomes dans l'ordre décroissant ?
 
-    int m = contexte.cardG;
-    int indice_nouveau = contexte.nbMonomesMacaulay;
     int flag = 0;
-    Monomial ppcmLM;
-
+    int indice_nouveau = contexte.nbMonomesMacaulay;
 
     for (int k = 0; k < contexte.nbMonomesMacaulay; k++){
 
-        // Est ce qu'il est divisible par un ppcm des LM ?
+        // Est ce qu'il est dans les ppcm des paires critiques ?
         for (int l = 0; l < contexte.nbPairesCritiques; l++){
 
-            int i = contexte.pairesCritiques[l].i;
-            int j = contexte.pairesCritiques[l].j;
-            ppcmLM = contexte.ppcmLMpaires[j + i*m - (i*(i+1))/2]; // Théorème de Reczulski
-
-            if ( cmp(ppcmLM, contexte.monomesMacaulay[k]) == 0 ) {
-                flag = 1;
-                break; // il est dans la liste des ppcm des LM donc on ne fait rien
-            }
-
+            if ( cmp(contexte.monomesMacaulay[k], contexte.ppcmPairesCritiques[l]) == 0 )
+                flag == 1;
 
         }
 
