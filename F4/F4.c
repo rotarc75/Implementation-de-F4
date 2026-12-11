@@ -49,9 +49,9 @@ ContexteMacaulay contexte = {
     .monomesMacaulay = NULL
 };
 
-void calcul_des_ppcm();
+// void calcul_des_ppcm();
 void choix_paires();
-void nouveaux_poly(int (*cmp)(const Monomial, const Monomial));
+void nouveaux_poly();
 void *lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial));
 matrix *matrice_macaulay(int (*cmp)(const Monomial, const Monomial));
 
@@ -102,11 +102,7 @@ malheureusement est faux...
 // On prend les paires telles que mdeg(LM) est minimal et on les stockes dans contexte.Paires
 void choix_paires(){
 
-    calcul_des_ppcm();
-
-    int L = contexte.cardG * (contexte.cardG - 1) / 2; // nombre de paires distinctes (i,j) avec i < j
-
-    int min_mdeg = 10000; // mettre le premier mdeg
+    int min_mdeg = mdeg(ppcm(LM(contexte.G[0]),LM(contexte.G[1])));
     int mdeg_actuel;
     int nbPairesCritiques = 0;
 
@@ -121,8 +117,8 @@ void choix_paires(){
             } else if (mdeg_actuel == min_mdeg){
                 nbPairesCritiques++;
             }
-        }
 
+        }
     }
 
     contexte.nbPairesCritiques = nbPairesCritiques;
@@ -130,7 +126,7 @@ void choix_paires(){
     contexte.ppcmPairesCritiques = malloc( (nbPairesCritiques) * sizeof(Monomial));
 
     if (contexte.pairesCritiques == NULL || contexte.ppcmPairesCritiques == NULL) {
-        fprint(stderr,"Erreur d'allocation : liste des paires Critiques.");
+        fprint(stderr,"Erreur d'allocation : choix des paires critiques.");
         exit(EXIT_FAILURE);
     }
 
@@ -150,20 +146,17 @@ void choix_paires(){
 
     }
 
-
 }
 
 
 
 // Calculer les deux parties du S-polynôme de chaque paire critique
-void nouveaux_poly(int (*cmp)(const Monomial, const Monomial)){
+void nouveaux_poly(){
 
-    choix_paires(cmp);
+    choix_paires();
 
     int nb_paires = contexte.nbPairesCritiques;
-    int m = contexte.cardG;
     Poly S1,S2;
-    Monomial ppcmLM;
 
     // On parcourt les paires critiques et on calcul les deux parties du S-polynôme de chaque paire
     for (int k = 0; k < nb_paires; k++){
@@ -171,12 +164,11 @@ void nouveaux_poly(int (*cmp)(const Monomial, const Monomial)){
         // Calcul des deux termes du S-polynômes de la paire (g_i, g_j)
         int i = contexte.pairesCritiques[k].i;
         int j = contexte.pairesCritiques[k].j;
-        ppcmLM = contexte.ppcmLMpaires[j + i*m - (i*(i+1))/2]; // Théorème de Reczulski
 
-        Term T1 = divide(ppcmLM, LT(contexte.G[i]));
+        Term T1 = divide(contexte.ppcmPairesCritiques[k], LT(contexte.G[i]));
         S1 = produit_term_poly(T1, contexte.G[i]);
 
-        Term T2 = divide(ppcmLM, LT(contexte.G[j]));
+        Term T2 = divide(contexte.ppcmPairesCritiques[k], LT(contexte.G[j]));
         S2 = produit_term_poly(T2, contexte.G[j]);
 
         contexte.lignesMacaulay[2*k] = S1;
