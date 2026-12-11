@@ -1,31 +1,6 @@
 #include "poly.c"
 #include <stdio.h>
 
-/* A IMPLEMENTER :
-
-
-    Contexte : I = <g_1,...,g_m> un idéal de k[x_1,...,x_n]
-        On pose G = {g_1,...,g_m}
-
-    Etape de l'algorithme.
-
-
-    1) Pré-traitement des polynômes :
-        - Choix des paires à traiter
-        - Calcul des demi S-polynômes
-        - Calcul de la matrice de Macaulay
-
-    2) Pivot de Gauss (réduction de la matrice de Macaulay)
-
-    3) Determiner les polynômes à ajouter à G.
-
-    Répéter tant qu'on ajouter des polynômes à G.
-
-*/
-
-
-// Pré-traitement des polynômes :
-
 
 // Ce type a pour but de stocker toutes les infos dont on aura besoin pour la construction de la matrice de Macaulay
 typedef struct ContexteMacaulay {
@@ -59,45 +34,7 @@ matrix *matrice_macaulay(int (*cmp)(const Monomial, const Monomial));
 
 // TODO : Ecrire une fonction qui initialise contexteMacaulay correctement ou alors bien gérer ça pendant l'exécution !
 
-
-// Calculer les ppcm des LM de chaque paire
-// void calcul_des_ppcm(){
-
-//     int k = 0;
-//     int m = contexte.cardG;
-//     contexte.ppcmLMpaires = malloc( (m*(m-1)/2) * sizeof(Monomial));
-
-//     if (contexte.ppcmLMpaires == NULL) {
-//         fprint(stderr,"Erreur d'allocation : liste des PPCM.");
-//         exit(EXIT_FAILURE);
-//     }
-
-//     for (int i = 0; i < contexte.cardG ; i++){
-//         for (int j = i+1; j < contexte.cardG ; j++){
-
-//             contexte.ppcmLMpaires[k] = ppcm(LM(contexte.G[i]), LM(contexte.G[j]));
-//             k++;
-
-//         }
-//     }
-// }
-
-
-
-/*
-Est ce qu'il ne serait pas plus efficace de ne pas stocker tous les ppcm
-et de simplement stocker les PPCM paires critiques ?
-
-Puisque mnt LM est en temps constant probablement que si !
-proposition : On regarde les mdeg de la même manière mais au lieu de parcourir
-les ppcm pre-calculés on les calcul. On fera donc le nombre de paires critiques
-appels supplémentaires mais en mémoire on gagne m*(m-1) / 2 - nbPAiresCritiques.
-Au final il est bien plus interessant de ne pas stocker les ppcm surtout si la
-base G est grosse. Et il n'y a plus besoin d'appeler calcul_des_ppcm !
-Autre avantage : on a plus à s'embeter avec le théorème de Reczulski qui,
-malheureusement est faux...
-*/
-
+// Hypothèse : |G| >= 2. Si C'est 1 renvoyer directement G !
 
 // On prend les paires telles que mdeg(LM) est minimal et on les stockes dans contexte.Paires
 void choix_paires(){
@@ -110,7 +47,7 @@ void choix_paires(){
     for (int i = 0; i < contexte.cardG; i++){
         for (int j = i+1; j < contexte.cardG; j++){
 
-            mdeg_actuel = mdeg(ppcm(LM(contexte.G[i]),LM(contexte.G[i])));
+            mdeg_actuel = mdeg(ppcm(LM(contexte.G[i]),LM(contexte.G[j])));
             if (mdeg_actuel < min_mdeg){
                 min_mdeg =  mdeg_actuel;
                 nbPairesCritiques = 1;
@@ -126,7 +63,7 @@ void choix_paires(){
     contexte.ppcmPairesCritiques = malloc( (nbPairesCritiques) * sizeof(Monomial));
 
     if (contexte.pairesCritiques == NULL || contexte.ppcmPairesCritiques == NULL) {
-        fprint(stderr,"Erreur d'allocation : choix des paires critiques.");
+        fprintf(stderr,"Erreur d'allocation : choix des paires critiques.");
         exit(EXIT_FAILURE);
     }
 
@@ -135,11 +72,11 @@ void choix_paires(){
     for (int i = 0; i < contexte.cardG; i++){
         for (int j = i+1; j < contexte.cardG; j++){
 
-            mdeg_actuel = mdeg(ppcm(LM(contexte.G[i]),LM(contexte.G[i])));
+            mdeg_actuel = mdeg(ppcm(LM(contexte.G[i]),LM(contexte.G[j])));
             if (mdeg_actuel == min_mdeg){
 
                 contexte.pairesCritiques[k] = (Paire){.i = i, .j = j};
-                contexte.ppcmPairesCritiques[k] = ppcm(LM(contexte.G[i]),LM(contexte.G[i]));
+                contexte.ppcmPairesCritiques[k] = ppcm(LM(contexte.G[i]),LM(contexte.G[j]));
                 k++;
             }
         }
@@ -149,14 +86,20 @@ void choix_paires(){
 }
 
 
-
 // Calculer les deux parties du S-polynôme de chaque paire critique
 void nouveaux_poly(){
 
     choix_paires();
 
-    int nb_paires = contexte.nbPairesCritiques;
+
     Poly S1,S2;
+    int nb_paires = contexte.nbPairesCritiques;
+    contexte.lignesMacaulay = malloc( 2* nb_paires * sizeof(Term) );
+
+    if (contexte.lignesMacaulay == NULL) {
+        fprintf(stderr,"Erreur d'allocation : choix des paires critiques.");
+        exit(EXIT_FAILURE);
+    }
 
     // On parcourt les paires critiques et on calcul les deux parties du S-polynôme de chaque paire
     for (int k = 0; k < nb_paires; k++){
