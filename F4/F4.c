@@ -1,4 +1,5 @@
 #include "poly.c"
+#include <stdio.h>
 
 /* A IMPLEMENTER :
 
@@ -30,8 +31,8 @@
 typedef struct ContexteMacaulay {
     int cardG;
     Poly *G; // ensemble des polynômes de départ
-    Monomial *ppcmLMpaires; // dans l'ordre (0,1), (0,2), ..., (0,m-1), (1,2), ..., (m-2,m-1) de longueur cardG*(cardG-1)/2
     int nbPairesCritiques; // nombre de paires dont le mdeg(LM) est minimal
+    Monomial *ppcmPairesCritiques; // dans l'ordre (0,1), (0,2), ..., (0,m-1), (1,2), ..., (m-2,m-1) de longueur cardG*(cardG-1)/2
     Paire *pairesCritiques; // l'ensemble des paires choisies pour la suite
     Poly *lignesMacaulay; // de cardinal 2*nb_paires_min
     int nbMonomesMacaulay;
@@ -41,15 +42,15 @@ typedef struct ContexteMacaulay {
 ContexteMacaulay contexte = {
     .cardG = 0,
     .G = NULL,
-    .ppcmLMpaires = NULL,
     .nbPairesCritiques = 0,
+    .ppcmPairesCritiques = NULL,
     .pairesCritiques = NULL,
     .lignesMacaulay = NULL,
     .monomesMacaulay = NULL
 };
 
 void calcul_des_ppcm();
-void choix_paires(int (*cmp)(const Monomial, const Monomial));
+void choix_paires();
 void nouveaux_poly(int (*cmp)(const Monomial, const Monomial));
 void *lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial));
 matrix *matrice_macaulay(int (*cmp)(const Monomial, const Monomial));
@@ -60,60 +61,98 @@ matrix *matrice_macaulay(int (*cmp)(const Monomial, const Monomial));
 
 
 // Calculer les ppcm des LM de chaque paire
-void calcul_des_ppcm(){
+// void calcul_des_ppcm(){
 
-    int k = 0;
-    int m = contexte.cardG;
-    contexte.ppcmLMpaires = malloc( (m*(m-1)/2) * sizeof(Monomial));
+//     int k = 0;
+//     int m = contexte.cardG;
+//     contexte.ppcmLMpaires = malloc( (m*(m-1)/2) * sizeof(Monomial));
 
-    if (contexte.ppcmLMpaires == NULL && m != 0) {
-        fprint("Erreur d'allocation : liste des PPCM.");
-        exit(EXIT_FAILURE);
-    }
+//     if (contexte.ppcmLMpaires == NULL) {
+//         fprint(stderr,"Erreur d'allocation : liste des PPCM.");
+//         exit(EXIT_FAILURE);
+//     }
 
-    for (int i = 0; i < contexte.cardG ; i++){
-        for (int j = i+1; j < contexte.cardG ; j++){
+//     for (int i = 0; i < contexte.cardG ; i++){
+//         for (int j = i+1; j < contexte.cardG ; j++){
 
-            contexte.ppcmLMpaires[k] = ppcm(LM(contexte.G[i]), LM(contexte.G[j]));
-            k++;
+//             contexte.ppcmLMpaires[k] = ppcm(LM(contexte.G[i]), LM(contexte.G[j]));
+//             k++;
 
-        }
-    }
-}
+//         }
+//     }
+// }
+
+
+
+/*
+Est ce qu'il ne serait pas plus efficace de ne pas stocker tous les ppcm
+et de simplement stocker les PPCM paires critiques ?
+
+Puisque mnt LM est en temps constant probablement que si !
+proposition : On regarde les mdeg de la même manière mais au lieu de parcourir
+les ppcm pre-calculés on les calcul. On fera donc le nombre de paires critiques
+appels supplémentaires mais en mémoire on gagne m*(m-1) / 2 - nbPAiresCritiques.
+Au final il est bien plus interessant de ne pas stocker les ppcm surtout si la
+base G est grosse. Et il n'y a plus besoin d'appeler calcul_des_ppcm !
+Autre avantage : on a plus à s'embeter avec le théorème de Reczulski qui,
+malheureusement est faux...
+*/
 
 
 // On prend les paires telles que mdeg(LM) est minimal et on les stockes dans contexte.Paires
-void choix_paires(int (*cmp)(const Monomial, const Monomial)){
+void choix_paires(){
 
-    calcul_des_ppcm(cmp);
+    calcul_des_ppcm();
 
     int L = contexte.cardG * (contexte.cardG - 1) / 2; // nombre de paires distinctes (i,j) avec i < j
 
-    int min_mdeg = -1;
+    int min_mdeg = 10000; // mettre le premier mdeg
+    int mdeg_actuel;
     int nbPairesCritiques = 0;
 
-    // On calcul le mdeg minimum
-    for (int k = 0; k < L; k++){
-        if ( mdeg(contexte.ppcmLMpaires[k]) < min_mdeg){
-            min_mdeg = mdeg(contexte.ppcmLMpaires[k]);
-            nbPairesCritiques ++;
+    // On calcul le mdeg minimum et le nombre de paires critiques
+    for (int i = 0; i < contexte.cardG; i++){
+        for (int j = i+1; j < contexte.cardG; j++){
+
+            mdeg_actuel = mdeg(ppcm(LM(contexte.G[i]),LM(contexte.G[i])));
+            if (mdeg_actuel < min_mdeg){
+                min_mdeg =  mdeg_actuel;
+                nbPairesCritiques = 1;
+            } else if (mdeg_actuel == min_mdeg){
+                nbPairesCritiques++;
+            }
         }
+
     }
 
     contexte.nbPairesCritiques = nbPairesCritiques;
+    contexte.pairesCritiques = malloc( (nbPairesCritiques) * sizeof(Paire));
+    contexte.ppcmPairesCritiques = malloc( (nbPairesCritiques) * sizeof(Monomial));
 
-    // On garde toutes les paires dont le mdeg est minimal
-    for (int k = 0; k < L; k++){
-        if ( mdeg(contexte.ppcmLMpaires[k]) == min_mdeg){
-
-            // Calcul de la paire (i,j) à partir de k (Théorème de Reczulski)
-            int i =  (int) (k / contexte.cardG);
-            int j = k - i*contexte.cardG + (int) ((i*(i+1))/2);
-
-            contexte.pairesCritiques[k] = (Paire){.i = i, .j = j};
-        }
+    if (contexte.pairesCritiques == NULL || contexte.ppcmPairesCritiques == NULL) {
+        fprint(stderr,"Erreur d'allocation : liste des paires Critiques.");
+        exit(EXIT_FAILURE);
     }
+
+    int k = 0;
+    // On garde toutes les paires et le ppcm associé dont le mdeg est minimal
+    for (int i = 0; i < contexte.cardG; i++){
+        for (int j = i+1; j < contexte.cardG; j++){
+
+            mdeg_actuel = mdeg(ppcm(LM(contexte.G[i]),LM(contexte.G[i])));
+            if (mdeg_actuel == min_mdeg){
+
+                contexte.pairesCritiques[k] = (Paire){.i = i, .j = j};
+                contexte.ppcmPairesCritiques[k] = ppcm(LM(contexte.G[i]),LM(contexte.G[i]));
+                k++;
+            }
+        }
+
+    }
+
+
 }
+
 
 
 // Calculer les deux parties du S-polynôme de chaque paire critique
