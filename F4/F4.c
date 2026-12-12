@@ -34,7 +34,7 @@ ContexteMacaulay contexte = {
     .lignesMacaulay = NULL,
 
     .nbMonomesMacaulay = 0,
-    .capLignesMacaulay = 0,
+    .capMonomesMacaulay = 0,
     .monomesMacaulay = NULL
 };
 
@@ -102,6 +102,8 @@ void nouveaux_poly(){
     Poly S1,S2;
     int nb_paires = contexte.nbPairesCritiques;
     contexte.lignesMacaulay = malloc( 2* nb_paires * sizeof(Poly) );
+    contexte.nbLignesMacaulay = 2 * nb_paires;
+    contexte.capLignesMacaulay = 2 * nb_paires;
 
     if (contexte.lignesMacaulay == NULL) {
         fprintf(stderr,"Erreur d'allocation.");
@@ -146,7 +148,6 @@ void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
 
     int borne = 0;
     int indice_monome = 0;
-    int nb_poly = 2 * contexte.nbPairesCritiques;
 
     //Calcul d'une borne pour le nombre de monomes
     for (int k = 0; k < contexte.nbLignesMacaulay; k++){
@@ -162,7 +163,7 @@ void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
     }
 
     // On parcourt toutes les moities de S-polynômes
-    for (int k = 0; k < nb_poly; k++){
+    for (int k = 0; k < contexte.nbLignesMacaulay; k++){
 
         Poly P = contexte.lignesMacaulay[k];
 
@@ -192,47 +193,101 @@ void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
 
 
 // Construire la matrice de Macaulay
-void *lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial)){
+void lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial)){
 
     monomes_macaulay(cmp);
 
-    // TODO : trier les monomes dans l'ordre décroissant ?
-
-    int flag = 0;
-    int indice_nouveau = contexte.nbMonomesMacaulay;
+    Poly P;
+    int indice_colonne = contexte.nbMonomesMacaulay;
+    int indice_ligne = contexte.nbLignesMacaulay;
 
     for (int k = 0; k < contexte.nbMonomesMacaulay; k++){
+
+        int flag = 0;
 
         // Est ce qu'il est dans les ppcm des paires critiques ?
         for (int l = 0; l < contexte.nbPairesCritiques; l++){
 
-            if ( cmp(contexte.monomesMacaulay[k], contexte.ppcmPairesCritiques[l]) == 0 )
-                flag == 1;
+            if ( cmp(contexte.monomesMacaulay[k], contexte.ppcmPairesCritiques[l]) == 0 ){
+                flag = 1;
+                break;
+            }
 
         }
 
-        if (flag ==  1) continue; // On passe au monome suivant
+        if (flag ==  1) continue; // Il est déjà réduit.
 
+        flag = 0;
         // On regarde si un LM de G divise le monome courant. Si c'est le cas on ajoute une nouvelle ligne.
         for (int l = 0; l < contexte.cardG; l++){
 
-            if (cmp(contexte.monomesMacaulay[k],LM(contexte.G[l])) == 0) {
+            if ( divise(LM(contexte.G[l]), contexte.monomesMacaulay[k]) ) {
 
-                contexte.lignesMacaulay[indice_nouveau] = contexte.G[l] ;
-                indice_nouveau++;
+                if (indice_ligne == contexte.capLignesMacaulay){
+                    contexte.lignesMacaulay = realloc(contexte.lignesMacaulay,2*indice_ligne * (sizeof(Poly)));
+                    contexte.capLignesMacaulay *= 2;
 
-                // TODO : Regarder s'il faut ajouter les monomes de G[l] s'ils ne sont pas déjà dans la liste
+                    if (contexte.lignesMacaulay == NULL){
+                        fprintf(stderr,"Erreur de réallocation : Ligne Macaulay");
+                        exit(EXIT_FAILURE);
+                    }
+                }
 
+                Monomial M = divideMonomes(contexte.monomesMacaulay[k],LM(contexte.G[l]));
+                P = produit_monome_poly(M,contexte.G[l]);
+                contexte.lignesMacaulay[indice_ligne] = P;
+                indice_ligne++;
+                flag = 1;
+                break;
 
             }
         }
 
+        if (flag ==  0) continue; // On ne peut pas le réduire avec les autres monômes
+
+
+        // On regarde s'il faut ajouter les monomes de P s'ils ne sont pas déjà dans la liste
+        for (int l = 0; l < P.len; l++){
+
+            // On l'ajoute à monome_macaulay s'il n'est pas dans la liste des monômes déjà présents.
+            int est_dedans = 0;
+            for (int p = 0; p < indice_colonne; p++){
+                if (cmp(P.terms[l].mono, contexte.monomesMacaulay[p]) == 0 ){
+                    est_dedans = 1;
+                    break;
+                }
+            }
+
+            if (!est_dedans){
+
+                if (indice_colonne == contexte.capMonomesMacaulay){
+                    contexte.monomesMacaulay = realloc(contexte.monomesMacaulay,2*indice_colonne * (sizeof(Monomial)));
+                    contexte.capMonomesMacaulay *= 2;
+                    if (contexte.monomesMacaulay == NULL){
+                        fprintf(stderr,"Erreur de réallocation : Monomes Macaulay");
+                        exit(EXIT_FAILURE);
+                    }
+                }
+
+                contexte.monomesMacaulay[indice_colonne] = P.terms[l].mono;
+                indice_colonne++;
+            }
+
+        }
+
+
+        contexte.nbMonomesMacaulay = indice_colonne;
 
     }
+
+    contexte.nbLignesMacaulay = indice_ligne;
+
+    // TODO : Trier dans l'ordre décroissant la liste des monômes. Tri rapide ?
+
 }
 
 
 // Remplissage de la matrice, grâce aux lignes et colonnes calculées.
-matrix *matrice_macaulay(int (*cmp)(const Monomial, const Monomial));
+matrix matrice_macaulay(int (*cmp)(const Monomial, const Monomial));
 
 

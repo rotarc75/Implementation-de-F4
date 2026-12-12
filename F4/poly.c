@@ -21,6 +21,16 @@ Monomial LM(Poly P) { return P.terms[0].mono; }
 Term LT(Poly P) { return P.terms[0]; }
 
 
+Monomial ppcm(Monomial M1, Monomial M2){
+
+    Monomial ppcmM;
+    for (int k = 0; k < MAX_VARS; k++){
+        ppcmM.exp[k] = (M1.exp[k] > M2.exp[k]) ? M1.exp[k] : M2.exp[k];
+    }
+    return ppcmM;
+}
+
+
 // fonction qui renvoie 1 si M1 divise M2, 0 sinon
 int divise(Monomial M1, Monomial M2){
 
@@ -29,16 +39,6 @@ int divise(Monomial M1, Monomial M2){
     }
 
     return 1;
-}
-
-
-Monomial ppcm(Monomial M1, Monomial M2){
-
-    Monomial ppcmM;
-    for (int k = 0; k < MAX_VARS; k++){
-        ppcmM.exp[k] = (M1.exp[k] > M2.exp[k]) ? M1.exp[k] : M2.exp[k];
-    }
-    return ppcmM;
 }
 
 
@@ -55,6 +55,18 @@ Term divide(Monomial M, Term T){
     return quo;
 }
 
+// division de M1 par M2 (ON NE VERIFIE PAS QUE M2 divise M1)
+Monomial divideMonomes(Monomial M1, Monomial M2){
+
+    Monomial quo;
+
+    for (int k = 0; k < MAX_VARS; k++){
+        quo.exp[k] = M1.exp[k] - M2.exp[k];
+    }
+
+    return quo;
+}
+
 
 Term produit_terms(Term T1, Term T2){
 
@@ -62,6 +74,15 @@ Term produit_terms(Term T1, Term T2){
     prod.coeff = T1.coeff * T2.coeff;
     for (int k = 0; k < MAX_VARS; k++)
         prod.mono.exp[k] = T1.mono.exp[k] + T2.mono.exp[k];
+
+    return prod;
+}
+
+Monomial produit_monomes(Monomial M1, Monomial M2){
+
+    Monomial prod;
+    for (int k = 0; k < MAX_VARS; k++)
+        prod.exp[k] = M1.exp[k] + M2.exp[k];
 
     return prod;
 }
@@ -75,7 +96,7 @@ Poly produit_term_poly(Term T, Poly P){
     prod.terms = malloc(prod.len * sizeof(Term));
 
     if (prod.terms == NULL && prod.len != 0) {
-        fprint("Erreur d'allocation : produit terme polynôme.");
+        fprintf(stderr,"Erreur d'allocation : produit terme polynôme.");
         exit(EXIT_FAILURE);
     }
 
@@ -84,3 +105,23 @@ Poly produit_term_poly(Term T, Poly P){
 
     return prod;
 }
+
+// Multiplie un polynôme P par un monôme M
+Poly produit_monome_poly(Monomial M, Poly P){
+
+    Poly prod;
+    prod.len = P.len;
+
+    prod.terms = malloc(prod.len * sizeof(Term));
+
+    if (prod.terms == NULL && prod.len != 0) {
+        fprintf(stderr,"Erreur d'allocation : produit terme polynôme.");
+        exit(EXIT_FAILURE);
+    }
+
+    for (int k = 0; k < P.len; k++)
+        prod.terms[k] = (Term){.coeff = P.terms[k].coeff, .mono = produit_monomes(M,P.terms[k].mono)};
+
+    return prod;
+}
+
