@@ -1,3 +1,6 @@
+#ifndef STRUCTURE_H
+#define STRUCTURE_H
+
 #include <stddef.h>
 #include <stdint.h>
 
@@ -13,10 +16,18 @@ typedef struct {
 } Term;
 
 typedef struct {
-    size_t len, cap;
+    size_t len;
     Term *terms; /* tableau dynamique possede */
 } Poly;
 
 typedef struct {
-    size_t i, j; /* identifiants stables, i < j */
-} Pair;
+    size_t i, j; /* i < j */
+} Paire;
+
+typedef struct matrix {
+    size_t rows, cols;
+    uint32_t **data;
+} matrix;
+
+
+#endif
