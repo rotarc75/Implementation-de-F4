@@ -1,6 +1,8 @@
 Ce projet est réalisé dans le cadre du M2 Algèbre Appliquées à la Cryptographie. <br>
 L'objectif est d'implémenter l'algorithme F4 de Faugère.
 
+Pour compiler le projet : `Make`, pour compiler et exécuter `Mae run` et pour nettoyer les fichiers générés `Make clean`
+
 Dans un premier temps nous implémenterons une version basique sans optimisation ni mathématique ni liée aux structures de donnée.
 Optimisation envisagée : 
  - Critères de Gebauer-Möller
