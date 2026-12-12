@@ -1,10 +1,12 @@
-#include <stdlib.h>
-#include "structure.h"
 #include <stdio.h>
+#include <stdlib.h>
+
+#include "poly.h"
+#include "structure.h"
 
 // Ce fichier contient les opérations sur les monômes,termes et polynômes dont on a besoin dans la suite.
 
-// ATTENTION !! HYPOTHESE : Les polynômes sont donnés dans l'ordre décroissant et non nuls.
+// ATTENTION !! HYPpre-traitement.cOTHESE : Les polynômes sont donnés dans l'ordre décroissant et non nuls.
 // On effectuera un premier traitement des polynômes au moment où les recoit.
 
 int mdeg(Monomial M){
@@ -101,7 +103,7 @@ Poly produit_term_poly(Term T, Poly P){
         exit(EXIT_FAILURE);
     }
 
-    for (int k = 0; k < P.len; k++)
+    for (size_t k = 0; k < P.len; k++)
         prod.terms[k] = produit_terms(T,P.terms[k]);
 
     return prod;
@@ -120,7 +122,7 @@ Poly produit_monome_poly(Monomial M, Poly P){
         exit(EXIT_FAILURE);
     }
 
-    for (int k = 0; k < P.len; k++)
+    for (size_t k = 0; k < P.len; k++)
         prod.terms[k] = (Term){.coeff = P.terms[k].coeff, .mono = produit_monomes(M,P.terms[k].mono)};
 
     return prod;
