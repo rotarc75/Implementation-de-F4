@@ -1,5 +1,6 @@
 #include "poly.c"
 #include <stdio.h>
+#include <stdlib.h>
 
 
 // Ce type a pour but de stocker toutes les infos dont on aura besoin pour la construction de la matrice de Macaulay
@@ -282,12 +283,54 @@ void lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial)){
 
     contexte.nbLignesMacaulay = indice_ligne;
 
-    // TODO : Trier dans l'ordre décroissant la liste des monômes. Tri rapide ?
-
+    qsort(contexte.monomesMacaulay,contexte.nbMonomesMacaulay,sizeof(Monomial),adapter_cmp(cmp));
 }
 
 
 // Remplissage de la matrice, grâce aux lignes et colonnes calculées.
-matrix matrice_macaulay(int (*cmp)(const Monomial, const Monomial));
+matrix matrice_macaulay(int (*cmp)(const Monomial, const Monomial)){
+
+    matrix macaulay;
+    macaulay.cols = contexte.nbMonomesMacaulay;
+    macaulay.rows = contexte.nbLignesMacaulay;
+
+    macaulay.data = malloc(macaulay.rows * sizeof(uint32_t *));
+    if (macaulay.data == NULL && macaulay.rows != 0){
+        fprintf(stderr,"Erreur d'allocation : matrice Macaulay");
+        exit(EXIT_FAILURE);
+    }
+
+    for (int l = 0; l < macaulay.rows; l++){
+        macaulay.data[l] = calloc(macaulay.cols, sizeof(uint32_t));
+
+        if (macaulay.data[l] == NULL && macaulay.cols != 0){
+            fprintf(stderr,"Erreur d'allocation : matrice Macaulay");
+            exit(EXIT_FAILURE);
+        }
+    }
+
+
+    // Remplissage de la matrice
+    for (int l = 0; l < macaulay.rows; l++){
+
+
+        for (int k = 0; k < contexte.lignesMacaulay[l].len; k++){
+
+            for (int c = 0; c < macaulay.cols; c++){
+
+                if ( cmp(contexte.lignesMacaulay[l].terms[k].mono,contexte.monomesMacaulay[c]) == 0 ){
+                    macaulay.data[l][c] = contexte.lignesMacaulay[l].terms[k].coeff;
+                    break;
+                }
+
+            }
+
+        }
+
+    }
+
+    return macaulay;
+
+};
 
 
