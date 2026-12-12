@@ -1,3 +1,6 @@
+#ifndef STRUCTURE_H
+#define STRUCTURE_H
+
 #include <stddef.h>
 #include <stdint.h>
 
@@ -25,3 +28,6 @@ typedef struct matrix {
     size_t rows, cols;
     uint32_t **data;
 } matrix;
+
+
+#endif

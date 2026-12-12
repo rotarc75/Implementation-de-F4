@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include "structure.h"
+#include <stdio.h>
 
 // Ce fichier contient les opérations sur les monômes,termes et polynômes dont on a besoin dans la suite.
 

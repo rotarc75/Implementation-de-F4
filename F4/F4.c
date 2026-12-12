@@ -1,6 +1,9 @@
+#include "ordres.c"
 #include "poly.c"
 #include <stdio.h>
 #include <stdlib.h>
+
+
 
 
 // Ce type a pour but de stocker toutes les infos dont on aura besoin pour la construction de la matrice de Macaulay
@@ -320,3 +323,4 @@ matrix matrice_macaulay(int (*cmp)(const Monomial, const Monomial)){
 };
 
 
+int main(){}
