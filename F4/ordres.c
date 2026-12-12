@@ -50,3 +50,21 @@ int cmp_degrevlex(const Monomial M1, const Monomial M2){
 
     return 0;
 }
+
+
+// Traduction pour adapter au type de qsort
+// Vouée à disparaitre, on va remplacer qsort par un meilleur tri adapté à la struture
+
+typedef int (*CmpMonomial)(const Monomial, const Monomial);
+typedef int (*CmpQsort)(const void *, const void *);
+
+static CmpMonomial cmp_actuel;
+
+static int comparateur_qsort(const void *a, const void *b){
+    return -cmp_actuel(*(const Monomial *)a, *(const Monomial *)b);
+}
+
+CmpQsort adapter_cmp(CmpMonomial cmp){
+    cmp_actuel = cmp;
+    return comparateur_qsort;
+}
