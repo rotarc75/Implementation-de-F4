@@ -132,18 +132,6 @@ void nouveaux_poly(){
 }
 
 
-/* Etape pour calculer la matrice de Macaulay :
-
-    - Determiner tous les monômes des S-polynômes de paires critiques
-    - Les trier dans l'ordre décroissant. (vraiment obligé ? Qu'est ce que ça change ?)
-    - Pour chacun d'entre eux :
-        Regarder s'il est dans la liste des ppcm des paires critiques !
-        Si c'est le cas on ne fait rien.
-        Sinon On regarde dans G s'il y a un LM qui le divise. Dans ce cas on ajoute une nouvelle ligne à notre matrice : M/LM(g_i) * g_i
-    - On rempli la matrice
-
-*/
-
 // Determiner tous les monômes qui apparaissent dans les S-polynômes de toutes les paires
 void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
 
@@ -191,9 +179,7 @@ void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
 }
 
 
-
-
-// Construire la matrice de Macaulay
+// Construire des lignes et colonnes de la matrice de macaulay
 void lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial)){
 
     monomes_macaulay(cmp);
