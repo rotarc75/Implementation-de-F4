@@ -4,8 +4,10 @@ L'objectif est d'implémenter l'algorithme F4 de Faugère.
 Dans un premier temps nous implémenterons une version basique sans optimisation ni mathématique ni liée aux structures de donnée.
 Optimisation envisagée : 
  - Critères de Gebauer-Möller
- - Algèbre linéaire spécifique à F4 (crée par Faugère)
  - Tables de hachage des monômes
+ - Améliorer la représentation des monômes (par exemple par un uint16_t pour 16 vars)
+ 
+ - Algèbre linéaire spécifique à F4 (crée par Faugère)
  - Radix Sort (tri qui tient compte de la structure particulière des monômes)
  - Parallélisation 
 
