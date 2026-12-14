@@ -3,6 +3,6 @@
 
 #include "structure.h"
 
-void F4(Poly * I);
+void F4(Poly *G, size_t cardG, size_t p, int (*cmp)(const Monomial,const Monomial));
 
 #endif

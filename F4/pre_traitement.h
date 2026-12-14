@@ -6,11 +6,7 @@
 // Ce type a pour but de stocker toutes les infos dont on aura besoin pour la construction de la matrice de Macaulay
 typedef struct ContexteMacaulay {
     int cardG;
-    Poly *G; // ensemble des polynômes de départ
-
-    int nbPairesCritiques;
-    Monomial *ppcmPairesCritiques;
-    Paire *pairesCritiques;
+    const Poly *G; // ensemble des polynômes de départ
 
     int nbLignesMacaulay;
     int capLignesMacaulay;
@@ -32,6 +28,6 @@ typedef struct Macaulay {
 
 void free_macaulay(Macaulay *M);
 
-Macaulay matrice_macaulay(Poly *G, int cardG, int (*cmp)(const Monomial, const Monomial));
+Macaulay matrice_macaulay(const EnsemblePaires *pC, const Poly *G, size_t cardG, int (*cmp)(const Monomial, const Monomial));
 
 #endif
