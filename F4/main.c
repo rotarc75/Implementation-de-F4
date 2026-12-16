@@ -1,5 +1,7 @@
 #include "ordres.h"
+#include "paires.h"
 #include "pre_traitement.h"
+
 
 #include <inttypes.h>
 #include <stdio.h>
@@ -51,11 +53,16 @@ int main(){
     G[0] = g1;
     G[1] = g2;
 
+    EnsemblePaires pairesRestantes = init_paires(G,2);
 
-    Macaulay M = matrice_macaulay(G,2,cmp_deglex);
+    EnsemblePaires pairesCritiques = choix_paires(&pairesRestantes);
+
+    Macaulay M = matrice_macaulay(&pairesCritiques,G,2,cmp_deglex);
 
     afficher_matrice(&M.matrice);
 
+    liberer_paires(&pairesRestantes);
+    liberer_paires(&pairesCritiques);
     free_macaulay(&M);
     free(terms1);
     free(terms2);

@@ -2,7 +2,7 @@ CC = gcc
 CFLAGS = -Wall -Wextra -g
 
 TARGET = main
-SOURCES = main.c pre_traitement.c ordres.c poly.c F4.c
+SOURCES = main.c pre_traitement.c ordres.c poly.c F4.c paires.c
 OBJECTS = $(SOURCES:.c=.o)
 DEPENDENCIES = $(SOURCES:.c=.d)
 
