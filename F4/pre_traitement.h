@@ -20,7 +20,7 @@ typedef struct ContexteMacaulay {
 
 typedef struct Macaulay {
 
-    Poly *lignes;
+    int *lm_initiaux;
     Monomial *colonnes;
     matrix matrice;
 
