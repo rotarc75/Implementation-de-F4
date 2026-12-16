@@ -21,7 +21,8 @@ typedef struct {
 } Poly;
 
 typedef struct {
-    size_t i, j; /* i < j */
+    size_t i, j, degPPCM; /* i < j */
+    Monomial ppcm;
 } Paire;
 
 typedef struct matrix {

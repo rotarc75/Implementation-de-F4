@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "paires.h"
 #include "ordres.h"
 #include "poly.h"
 #include "pre_traitement.h"
@@ -9,13 +10,10 @@
 
 ContexteMacaulay contexte;
 
-void init_contexte(Poly *G, int cardG){
+void init_contexte(const Poly *G, int cardG){
 
     contexte.cardG = cardG;
     contexte.G = G;
-    contexte.nbPairesCritiques = 0;
-    contexte.ppcmPairesCritiques = NULL;
-    contexte.pairesCritiques = NULL;
 
     contexte.nbLignesMacaulay = 0;
     contexte.capLignesMacaulay = 0;
@@ -30,80 +28,25 @@ void init_contexte(Poly *G, int cardG){
 void free_macaulay(Macaulay *M){
 
     for (size_t k = 0; k < M->matrice.rows; k++){
-        free(M->lignes[k].terms);
         free(M->matrice.data[k]);
     }
-
-    free(M->lignes);
+    free(M->lm_initiaux);
     free(M->colonnes);
     free(M->matrice.data);
-    M->lignes = NULL;
+    M->lm_initiaux = NULL;
     M->colonnes = NULL;
     M->matrice.data = NULL;
 
 }
 
-// Hypothèse : |G| >= 2. Si C'est 1 renvoyer directement G !
-
-
-// On prend les paires telles que mdeg(LM) est minimal et on les stockes dans contexte.Paires
-void choix_paires(){
-
-    int min_mdeg = mdeg(ppcm(LM(contexte.G[0]),LM(contexte.G[1])));
-    int mdeg_actuel;
-    int nbPairesCritiques = 0;
-
-    // On calcul le mdeg minimum et le nombre de paires critiques
-    for (int i = 0; i < contexte.cardG; i++){
-        for (int j = i+1; j < contexte.cardG; j++){
-
-            mdeg_actuel = mdeg(ppcm(LM(contexte.G[i]),LM(contexte.G[j])));
-            if (mdeg_actuel < min_mdeg){
-                min_mdeg =  mdeg_actuel;
-                nbPairesCritiques = 1;
-            } else if (mdeg_actuel == min_mdeg){
-                nbPairesCritiques++;
-            }
-
-        }
-    }
-
-    contexte.nbPairesCritiques = nbPairesCritiques;
-    contexte.pairesCritiques = malloc( (nbPairesCritiques) * sizeof(Paire));
-    contexte.ppcmPairesCritiques = malloc( (nbPairesCritiques) * sizeof(Monomial));
-
-    if (contexte.pairesCritiques == NULL || contexte.ppcmPairesCritiques == NULL) {
-        fprintf(stderr,"Erreur d'allocation : choix des paires critiques.");
-        exit(EXIT_FAILURE);
-    }
-
-    int k = 0;
-    // On garde toutes les paires et le ppcm associé dont le mdeg est minimal
-    for (int i = 0; i < contexte.cardG; i++){
-        for (int j = i+1; j < contexte.cardG; j++){
-
-            mdeg_actuel = mdeg(ppcm(LM(contexte.G[i]),LM(contexte.G[j])));
-            if (mdeg_actuel == min_mdeg){
-
-                contexte.pairesCritiques[k] = (Paire){.i = i, .j = j};
-                contexte.ppcmPairesCritiques[k] = ppcm(LM(contexte.G[i]),LM(contexte.G[j]));
-                k++;
-            }
-        }
-
-    }
-
-}
+// ATTENTION ! Hypothèse: |G| >= 2. Si C'est 1 renvoyer directement G !
 
 
 // Calculer les deux parties du S-polynôme de chaque paire critique
-void nouveaux_poly(){
-
-    choix_paires();
-
+void nouveaux_poly(const EnsemblePaires *pairesCritiques){
 
     Poly S1,S2;
-    int nb_paires = contexte.nbPairesCritiques;
+    int nb_paires = pairesCritiques->len;
     contexte.lignesMacaulay = malloc( 2* nb_paires * sizeof(Poly) );
     contexte.nbLignesMacaulay = 2 * nb_paires;
     contexte.capLignesMacaulay = 2 * nb_paires;
@@ -117,13 +60,13 @@ void nouveaux_poly(){
     for (int k = 0; k < nb_paires; k++){
 
         // Calcul des deux termes du S-polynômes de la paire (g_i, g_j)
-        int i = contexte.pairesCritiques[k].i;
-        int j = contexte.pairesCritiques[k].j;
+        int i = pairesCritiques->tab[k].i;
+        int j = pairesCritiques->tab[k].j;
 
-        Term T1 = divide(contexte.ppcmPairesCritiques[k], LT(contexte.G[i]));
+        Term T1 = divide(pairesCritiques->tab[k].ppcm, LT(contexte.G[i]));
         S1 = produit_term_poly(T1, contexte.G[i]);
 
-        Term T2 = divide(contexte.ppcmPairesCritiques[k], LT(contexte.G[j]));
+        Term T2 = divide(pairesCritiques->tab[k].ppcm, LT(contexte.G[j]));
         S2 = produit_term_poly(T2, contexte.G[j]);
 
         contexte.lignesMacaulay[2*k] = S1;
@@ -136,8 +79,6 @@ void nouveaux_poly(){
 
 // Determiner tous les monômes qui apparaissent dans les S-polynômes de toutes les paires
 void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
-
-    nouveaux_poly();
 
     int borne = 0;
     int indice_monome = 0;
@@ -184,9 +125,7 @@ void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
 
 
 // Construire des lignes et colonnes de la matrice de macaulay
-void lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial)){
-
-    monomes_macaulay(cmp);
+void lignes_colonnes_macaulay(EnsemblePaires *pC, int (*cmp)(const Monomial, const Monomial)){
 
     Poly P;
     int indice_colonne = contexte.nbMonomesMacaulay;
@@ -197,9 +136,9 @@ void lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial)){
         int flag = 0;
 
         // Est ce qu'il est dans les ppcm des paires critiques ?
-        for (int l = 0; l < contexte.nbPairesCritiques; l++){
+        for (int l = 0; l < pC->len; l++){
 
-            if ( cmp(contexte.monomesMacaulay[k], contexte.ppcmPairesCritiques[l]) == 0 ){
+            if ( cmp(contexte.monomesMacaulay[k], pC->tab[l].ppcm) == 0 ){
                 flag = 1;
                 break;
             }
@@ -266,19 +205,17 @@ void lignes_colonnes_macaulay(int (*cmp)(const Monomial, const Monomial)){
 
         }
 
-
         contexte.nbMonomesMacaulay = indice_colonne;
 
     }
 
     contexte.nbLignesMacaulay = indice_ligne;
-
-    qsort(contexte.monomesMacaulay,contexte.nbMonomesMacaulay,sizeof(Monomial),adapter_cmp(cmp));
 }
 
 
 // Remplissage de la matrice, grâce aux lignes et colonnes calculées.
-Macaulay matrice_macaulay(Poly *G, int cardG, int (*cmp)(const Monomial, const Monomial)){
+Macaulay matrice_macaulay(const EnsemblePaires *pC, const Poly *G, size_t cardG,
+    int (*cmp)(const Monomial, const Monomial)){
 
     if (cardG < 2){
         fprintf(stderr,"Pour le cas cardG = 1, gérer avant.");
@@ -287,11 +224,16 @@ Macaulay matrice_macaulay(Poly *G, int cardG, int (*cmp)(const Monomial, const M
 
     init_contexte(G,cardG);
 
-    lignes_colonnes_macaulay(cmp);
+    nouveaux_poly(pC);
+    monomes_macaulay(cmp);
+
+    lignes_colonnes_macaulay(pC,cmp);
+    qsort(contexte.monomesMacaulay,contexte.nbMonomesMacaulay,sizeof(Monomial),adapter_cmp(cmp));
 
     matrix macaulay;
     macaulay.cols = contexte.nbMonomesMacaulay;
     macaulay.rows = contexte.nbLignesMacaulay;
+
 
     macaulay.data = malloc(macaulay.rows * sizeof(uint32_t *));
     if (macaulay.data == NULL && macaulay.rows != 0){
@@ -299,6 +241,7 @@ Macaulay matrice_macaulay(Poly *G, int cardG, int (*cmp)(const Monomial, const M
         exit(EXIT_FAILURE);
     }
 
+    // Initialisation de la matrice (remplacer calloc par malloc et mettre des 0 quand on lit la matrice serait plus efficace je pense)
     for (size_t l = 0; l < macaulay.rows; l++){
         macaulay.data[l] = calloc(macaulay.cols, sizeof(uint32_t));
 
@@ -309,13 +252,20 @@ Macaulay matrice_macaulay(Poly *G, int cardG, int (*cmp)(const Monomial, const M
     }
 
 
+    int *lm_initiaux = malloc( macaulay.cols * sizeof(Monomial));
     // Remplissage de la matrice
     for (size_t l = 0; l < macaulay.rows; l++){
 
-
+        // Parcours du polynôme de la ligne l
         for (size_t k = 0; k < contexte.lignesMacaulay[l].len; k++){
 
             for (size_t c = 0; c < macaulay.cols; c++){
+
+                if (k == 0 && cmp(LM(contexte.lignesMacaulay[l]),contexte.monomesMacaulay[c]) == 0 ){
+                    lm_initiaux[c] = 1;
+                }
+
+
 
                 if ( cmp(contexte.lignesMacaulay[l].terms[k].mono,contexte.monomesMacaulay[c]) == 0 ){
                     macaulay.data[l][c] = contexte.lignesMacaulay[l].terms[k].coeff;
@@ -330,19 +280,12 @@ Macaulay matrice_macaulay(Poly *G, int cardG, int (*cmp)(const Monomial, const M
 
     Macaulay M;
     M.colonnes = contexte.monomesMacaulay;
-    M.lignes = contexte.lignesMacaulay;
+    //M.lm_initiaux = contexte.lignesMacaulay;
     M.matrice = macaulay;
 
-
-
     // libérer la mémoire
-    free(contexte.pairesCritiques);
-    free(contexte.ppcmPairesCritiques);
     contexte.lignesMacaulay = NULL;
-    contexte.pairesCritiques = NULL;
     contexte.monomesMacaulay = NULL;
-    contexte.ppcmPairesCritiques = NULL;
-
     return M;
 
 };

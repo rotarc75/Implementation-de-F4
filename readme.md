@@ -13,3 +13,4 @@ Optimisation envisagée :
  - Radix Sort (tri qui tient compte de la structure particulière des monômes)
  - Parallélisation 
 
+Note : Aucune ligne de code n'a été générée par IA. Son utilisation s'est limitée à localiser des problèmes d'implémentation pour gagner du temps.
