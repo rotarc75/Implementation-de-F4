@@ -28,14 +28,12 @@ void init_contexte(const Poly *G, int cardG){
 void free_macaulay(Macaulay *M){
 
     for (size_t k = 0; k < M->matrice.rows; k++){
-        free(M->lignes[k].terms);
         free(M->matrice.data[k]);
     }
-
-    free(M->lignes);
+    free(M->lm_initiaux);
     free(M->colonnes);
     free(M->matrice.data);
-    M->lignes = NULL;
+    M->lm_initiaux = NULL;
     M->colonnes = NULL;
     M->matrice.data = NULL;
 
@@ -236,6 +234,7 @@ Macaulay matrice_macaulay(const EnsemblePaires *pC, const Poly *G, size_t cardG,
     macaulay.cols = contexte.nbMonomesMacaulay;
     macaulay.rows = contexte.nbLignesMacaulay;
 
+
     macaulay.data = malloc(macaulay.rows * sizeof(uint32_t *));
     if (macaulay.data == NULL && macaulay.rows != 0){
         fprintf(stderr,"Erreur d'allocation : matrice Macaulay");
@@ -253,11 +252,20 @@ Macaulay matrice_macaulay(const EnsemblePaires *pC, const Poly *G, size_t cardG,
     }
 
 
+    int *lm_initiaux = malloc( macaulay.cols * sizeof(Monomial));
     // Remplissage de la matrice
     for (size_t l = 0; l < macaulay.rows; l++){
+
+        // Parcours du polynôme de la ligne l
         for (size_t k = 0; k < contexte.lignesMacaulay[l].len; k++){
 
             for (size_t c = 0; c < macaulay.cols; c++){
+
+                if (k == 0 && cmp(LM(contexte.lignesMacaulay[l]),contexte.monomesMacaulay[c]) == 0 ){
+                    lm_initiaux[c] = 1;
+                }
+
+
 
                 if ( cmp(contexte.lignesMacaulay[l].terms[k].mono,contexte.monomesMacaulay[c]) == 0 ){
                     macaulay.data[l][c] = contexte.lignesMacaulay[l].terms[k].coeff;
@@ -272,7 +280,7 @@ Macaulay matrice_macaulay(const EnsemblePaires *pC, const Poly *G, size_t cardG,
 
     Macaulay M;
     M.colonnes = contexte.monomesMacaulay;
-    M.lignes = contexte.lignesMacaulay;
+    //M.lm_initiaux = contexte.lignesMacaulay;
     M.matrice = macaulay;
 
     // libérer la mémoire
