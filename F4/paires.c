@@ -11,7 +11,6 @@ EnsemblePaires init_paires(Poly *G, size_t cardG){
 
     EnsemblePaires P = {
         .cap = cardG*(cardG-1)/2,
-        .len = cardG*(cardG-1)/2,
         .tab = malloc(cardG*(cardG-1) * sizeof(Paire) / 2)
     };
 
@@ -24,10 +23,18 @@ EnsemblePaires init_paires(Poly *G, size_t cardG){
     for (size_t i = 0; i < cardG; i++){
         for (size_t j = i+1; j < cardG; j++){
             Monomial lcm = ppcm(G[i].terms[0].mono,G[j].terms[0].mono);
+
+            // critère du produit de Buchberger
+            // if (mdeg(lcm) == mdeg(G[i].terms[0].mono) + mdeg(G[j].terms[0].mono)){
+            //     continue;
+            // }
+
             P.tab[k] = (Paire){.i = i, .j = j, .degPPCM = mdeg(lcm), .ppcm = lcm};
             k++;
+
         }
     }
+    P.len = k;
 
     return P;
 }
@@ -90,8 +97,7 @@ void ajout_paires(EnsemblePaires *P, size_t nbAjouts, Poly *G, size_t cardG){
 
     if (P->cap < P->len + nbNouvellesPaires){
         P->cap = P->cap + nbNouvellesPaires;
-        P->tab = realloc(P->tab, P->cap * sizeof(Paire));
-        if (P->tab == NULL && P->cap != 0){
+        if (!(P->tab = realloc(P->tab, P->cap * sizeof(Paire))) && P->cap != 0){
             fprintf(stderr,"Erreur d'allocation : ajouts_paires");
             exit(EXIT_FAILURE);
         }
@@ -104,6 +110,9 @@ void ajout_paires(EnsemblePaires *P, size_t nbAjouts, Poly *G, size_t cardG){
         for (size_t k = 0; k < l; k++){
 
             Monomial M = ppcm(G[k].terms[0].mono,G[l].terms[0].mono);
+            if (mdeg(M) == mdeg(G[k].terms[0].mono) + mdeg(G[l].terms[0].mono)){
+                continue;
+            }
             P->tab[indice_paire] = (Paire){ .i = k, .j = l, .degPPCM = mdeg(M),
                 .ppcm = M};
 

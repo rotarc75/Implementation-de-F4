@@ -252,7 +252,7 @@ Macaulay matrice_macaulay(const EnsemblePaires *pC, const Poly *G, size_t cardG,
     }
 
 
-    int *lm_initiaux = malloc( macaulay.cols * sizeof(Monomial));
+    int *lm_initiaux = calloc( macaulay.cols, sizeof(int));
     // Remplissage de la matrice
     for (size_t l = 0; l < macaulay.rows; l++){
 

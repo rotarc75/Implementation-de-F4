@@ -84,27 +84,27 @@ void F4(Poly **G, size_t *cardG, size_t p, int (*cmp)(const Monomial,const Monom
     while (pairesRestantes.len > 0){
 
         k++;
-        printf("Début de l'itération %d.\n",k);
+        //cleprintf("Début de l'itération %d.\n",k);
 
-        printf("Paires restantes : %ld\n",pairesRestantes.len);
+        //cleprintf("Paires restantes : %ld\n",pairesRestantes.len);
 
         pairesCritiques = choix_paires(&pairesRestantes);
 
-        printf("Paires Critiques : %ld\n",pairesCritiques.len);
+        //cleprintf("Paires Critiques : %ld\n",pairesCritiques.len);
         mat = matrice_macaulay(&pairesCritiques,*G,*cardG,cmp);
 
-        printf("Taille de la matrice : %ldx%ld\n",mat.matrice.rows,mat.matrice.cols);
+        //cleprintf("Taille de la matrice : %ldx%ld\n",mat.matrice.rows,mat.matrice.cols);
         size_t rg = gauss(&mat.matrice,p);
         size_t nbAjouts = extraire(&mat,G,cardG,&capG, rg);
         ajout_paires(&pairesRestantes,nbAjouts,*G,*cardG);
 
-        printf("|G| = %ld\n",*cardG);
+        //printf("|G| = %ld\n",*cardG);
 
         liberer_paires(&pairesCritiques);
         free_macaulay(&mat);
 
-        printf("Fin de l'itération %d.\n\n",k);
-        printf("------------------------\n");
+        //cleprintf("Fin de l'itération %d.\n\n",k);
+        //cleprintf("------------------------\n");
     }
 
     liberer_paires(&pairesRestantes);
