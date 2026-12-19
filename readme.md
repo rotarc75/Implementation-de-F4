@@ -5,7 +5,7 @@ Pour compiler le projet : `Make`, pour compiler et exécuter `Make run` et pour 
 
 Dans un premier temps nous implémenterons une version basique sans optimisation ni mathématique ni liée aux structures de donnée.
 Optimisation envisagée : 
- - Critères de Gebauer-Möller
+ - Critères d'éliminations de paires
  - Tables de hachage des monômes
  - Améliorer la représentation des monômes (par exemple par un uint16_t pour 16 vars)
  
