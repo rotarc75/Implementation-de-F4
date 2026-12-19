@@ -6,7 +6,7 @@
 
 // Ce fichier contient les opérations sur les monômes,termes et polynômes dont on a besoin dans la suite.
 
-// ATTENTION !! HYPpre-traitement.cOTHESE : Les polynômes sont donnés dans l'ordre décroissant et non nuls.
+// ATTENTION !! HYPOTHESE : Les polynômes sont donnés dans l'ordre décroissant et non nuls.
 // On effectuera un premier traitement des polynômes au moment où les recoit.
 
 int mdeg(Monomial M){
@@ -19,6 +19,15 @@ int mdeg(Monomial M){
 
 
 Monomial LM(Poly P) { return P.terms[0].mono; }
+
+
+int sont_egaux(Monomial M1, Monomial M2){
+
+    for (size_t k = 0; k < MAX_VARS; k++)
+        if (M1.exp[k] != M2.exp[k]) return 0;
+    return 1;
+
+}
 
 
 Term LT(Poly P) { return P.terms[0]; }

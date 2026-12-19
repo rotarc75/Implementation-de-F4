@@ -78,7 +78,7 @@ void nouveaux_poly(const EnsemblePaires *pairesCritiques){
 
 
 // Determiner tous les monômes qui apparaissent dans les S-polynômes de toutes les paires
-void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
+void monomes_macaulay(){
 
     int borne = 0;
     int indice_monome = 0;
@@ -106,7 +106,7 @@ void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
             // On l'ajoute à monome_macaulay s'il n'est pas dans la liste des monômes déjà présents.
             int est_dedans = 0;
             for (int p = 0; p < indice_monome; p++){
-                if (cmp(P.terms[l].mono, contexte.monomesMacaulay[p]) == 0 ){
+                if (sont_egaux(P.terms[l].mono, contexte.monomesMacaulay[p]) ){
                     est_dedans = 1;
                     break;
                 }
@@ -125,7 +125,7 @@ void monomes_macaulay(int (*cmp)(const Monomial, const Monomial)){
 
 
 // Construire des lignes et colonnes de la matrice de macaulay
-void lignes_colonnes_macaulay(EnsemblePaires *pC, int (*cmp)(const Monomial, const Monomial)){
+void lignes_colonnes_macaulay(const EnsemblePaires *pC){
 
     Poly P;
     int indice_colonne = contexte.nbMonomesMacaulay;
@@ -136,9 +136,9 @@ void lignes_colonnes_macaulay(EnsemblePaires *pC, int (*cmp)(const Monomial, con
         int flag = 0;
 
         // Est ce qu'il est dans les ppcm des paires critiques ?
-        for (int l = 0; l < pC->len; l++){
+        for (size_t l = 0; l < pC->len; l++){
 
-            if ( cmp(contexte.monomesMacaulay[k], pC->tab[l].ppcm) == 0 ){
+            if ( sont_egaux(contexte.monomesMacaulay[k], pC->tab[l].ppcm) ) {
                 flag = 1;
                 break;
             }
@@ -182,7 +182,7 @@ void lignes_colonnes_macaulay(EnsemblePaires *pC, int (*cmp)(const Monomial, con
             // On l'ajoute à monome_macaulay s'il n'est pas dans la liste des monômes déjà présents.
             int est_dedans = 0;
             for (int p = 0; p < indice_colonne; p++){
-                if (cmp(P.terms[l].mono, contexte.monomesMacaulay[p]) == 0 ){
+                if ( sont_egaux(P.terms[l].mono, contexte.monomesMacaulay[p]) ){
                     est_dedans = 1;
                     break;
                 }
@@ -225,9 +225,9 @@ Macaulay matrice_macaulay(const EnsemblePaires *pC, const Poly *G, size_t cardG,
     init_contexte(G,cardG);
 
     nouveaux_poly(pC);
-    monomes_macaulay(cmp);
+    monomes_macaulay();
 
-    lignes_colonnes_macaulay(pC,cmp);
+    lignes_colonnes_macaulay(pC);
     qsort(contexte.monomesMacaulay,contexte.nbMonomesMacaulay,sizeof(Monomial),adapter_cmp(cmp));
 
     matrix macaulay;
@@ -282,7 +282,7 @@ Macaulay matrice_macaulay(const EnsemblePaires *pC, const Poly *G, size_t cardG,
     M.colonnes = contexte.monomesMacaulay;
     //M.lm_initiaux = contexte.lignesMacaulay;
     M.matrice = macaulay;
-
+    M.lm_initiaux = lm_initiaux;
     // libérer la mémoire
     contexte.lignesMacaulay = NULL;
     contexte.monomesMacaulay = NULL;
