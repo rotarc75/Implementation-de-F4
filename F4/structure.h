@@ -27,7 +27,7 @@ typedef struct {
 
 typedef struct matrix {
     size_t rows, cols;
-    uint32_t **data;
+    uint8_t **data;
 } matrix;
 
 
