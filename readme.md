@@ -15,4 +15,6 @@ Optimisation envisagée :
 
 Ce qui a déjà été fait : 
  - Critère du produit de Buchberger
+
+   
 Note : Aucune ligne de code n'a été générée par IA. Son utilisation s'est limitée à localiser des problèmes d'implémentation pour gagner du temps.
