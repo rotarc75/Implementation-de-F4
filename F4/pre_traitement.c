@@ -241,7 +241,7 @@ Macaulay matrice_macaulay(const EnsemblePaires *pC, const Poly *G, size_t cardG,
         exit(EXIT_FAILURE);
     }
 
-    // Initialisation de la matrice (remplacer calloc par malloc et mettre des 0 quand on lit la matrice serait plus efficace je pense)
+    // Lent le calloc... Mieux ? Pas vraiment...
     for (size_t l = 0; l < macaulay.rows; l++){
         macaulay.data[l] = calloc(macaulay.cols, sizeof(uint32_t));
 
@@ -256,23 +256,30 @@ Macaulay matrice_macaulay(const EnsemblePaires *pC, const Poly *G, size_t cardG,
     // Remplissage de la matrice
     for (size_t l = 0; l < macaulay.rows; l++){
 
-        // Parcours du polynôme de la ligne l
+        int debut = 0;
         for (size_t k = 0; k < contexte.lignesMacaulay[l].len; k++){
 
-            for (size_t c = 0; c < macaulay.cols; c++){
+            // Recherche de l'indice de la colonne
+            // Dichotomie (liste des monômes triés dans l'ordre DECROISSANT)
+            int fin = contexte.nbMonomesMacaulay;
+            int mid = (debut + fin)/2;
+            while (debut < fin){
 
-                if (k == 0 && cmp(LM(contexte.lignesMacaulay[l]),contexte.monomesMacaulay[c]) == 0 ){
-                    lm_initiaux[c] = 1;
+                int comp = cmp (contexte.monomesMacaulay[mid],contexte.lignesMacaulay[l].terms[k].mono);
+                if ( comp == 1 ){
+                    debut = mid + 1;
+                    mid = (debut + fin)/2;
+                } else if (comp == -1){
+                    fin = mid - 1;
+                    mid = (debut + fin)/2;
+                } else {
+                    fin = debut;
                 }
-
-
-
-                if ( cmp(contexte.lignesMacaulay[l].terms[k].mono,contexte.monomesMacaulay[c]) == 0 ){
-                    macaulay.data[l][c] = contexte.lignesMacaulay[l].terms[k].coeff;
-                    break;
-                }
-
             }
+
+            macaulay.data[l][mid] = contexte.lignesMacaulay[l].terms[k].coeff;
+            if (!k) lm_initiaux[mid] = 1;
+            debut = mid + 1 ; // Les polynômes sont triés par ordres décroissant...
 
         }
 
@@ -280,10 +287,8 @@ Macaulay matrice_macaulay(const EnsemblePaires *pC, const Poly *G, size_t cardG,
 
     Macaulay M;
     M.colonnes = contexte.monomesMacaulay;
-    //M.lm_initiaux = contexte.lignesMacaulay;
     M.matrice = macaulay;
     M.lm_initiaux = lm_initiaux;
-    // libérer la mémoire
     contexte.lignesMacaulay = NULL;
     contexte.monomesMacaulay = NULL;
     return M;
