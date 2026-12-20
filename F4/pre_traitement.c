@@ -243,7 +243,7 @@ Macaulay matrice_macaulay(const EnsemblePaires *pC, const Poly *G, size_t cardG,
 
     // Lent le calloc... Mieux ? Pas vraiment...
     for (size_t l = 0; l < macaulay.rows; l++){
-        macaulay.data[l] = calloc(macaulay.cols, sizeof(uint32_t));
+        macaulay.data[l] = calloc(macaulay.cols, sizeof(uint8_t));
 
         if (macaulay.data[l] == NULL && macaulay.cols != 0){
             fprintf(stderr,"Erreur d'allocation : matrice Macaulay");
@@ -289,6 +289,13 @@ Macaulay matrice_macaulay(const EnsemblePaires *pC, const Poly *G, size_t cardG,
     M.colonnes = contexte.monomesMacaulay;
     M.matrice = macaulay;
     M.lm_initiaux = lm_initiaux;
+
+    for (int k = 0; k < contexte.nbLignesMacaulay; k++)
+        free(contexte.lignesMacaulay[k].terms);
+
+    free(contexte.lignesMacaulay);
+
+
     contexte.lignesMacaulay = NULL;
     contexte.monomesMacaulay = NULL;
     return M;
